@@ -1,4 +1,4 @@
-import Crud from "../models/Crud";
+import Crud from '../models/Crud.js';
 
 export const createTodo = async(req, res, next) => { 
     const {title, Desc, done} = req.body;
@@ -29,7 +29,7 @@ export const updateTodo = async(req, res, next) => {
     if (!title || !Desc ) return res.status(400).json({error: "title & Desc must be needed "});
 
     try {
-        const updatedTodo = await Crud.findByIdAndUpdate(id, {title, Desc, done}, {new: true});
+        const updatedTodo = await Crud.findByIdAndUpdate(id, {title, Desc, done}, {returnDocument: 'after'});
         res.status(200).json({message: "Todo updated successfully", todo: updatedTodo});
     } catch (error) {
         res.status(500).json({error: "Failed to update todo"});
