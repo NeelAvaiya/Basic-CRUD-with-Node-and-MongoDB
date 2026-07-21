@@ -1,4 +1,4 @@
-import USER from "../models/user";
+import USER from "../models/user.js";
 import jwt from "jsonwebtoken";
 
 export const authenticateUser = (req, res, next) => {
@@ -9,7 +9,7 @@ export const authenticateUser = (req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
-    const secret = process.env.JWT_SECRET;
+    const secret = process.env.JWT_SECRET || "secretKey";
 
     try {
         const decoded = jwt.verify(token, secret);
@@ -28,7 +28,7 @@ export const signupUser = async (req, res, next) => {
     }
 
     try {
-        const secret = process.env.JWT_SECRET;
+        const secret = process.env.JWT_SECRET || "secretKey";
         const hashedPassword = jwt.sign({ password }, secret);
 
         const newUser = new USER({
@@ -61,7 +61,7 @@ export const loginUser = async (req, res, next) => {
             return res.status(404).json({ error: "User not found" });
         }
 
-        const secret = process.env.JWT_SECRET;
+        const secret = process.env.JWT_SECRET || "secretKey";
         const decoded = jwt.verify(user.password, secret);
 
         if (decoded.password !== password) {
