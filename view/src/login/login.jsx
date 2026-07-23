@@ -14,14 +14,15 @@ export const LogIn = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post("/todo/login", { email, password });
+      const response = await axios.post("/api/todo/login", { email, password });
       const token = response.data?.token;
       if (token) {
         localStorage.setItem("todoAuthToken", token);
         axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
       }
-      setStatus("Login successful! Token saved.");
+      setStatus("Login successful! Redirecting to Todo page...");
       console.log("Login response:", response.data);
+      window.location.pathname = "/todo";
     } catch (error) {
       if (error.response) {
         setStatus(error.response.data?.error || "Login failed");

@@ -22,7 +22,7 @@ export const SignIn = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post("/todo/signup", { name, email, password });
+      const response = await axios.post("/api/todo/signup", { name, email, password });
       const token = response.data?.token;
       if (token) {
         localStorage.setItem("todoAuthToken", token);
