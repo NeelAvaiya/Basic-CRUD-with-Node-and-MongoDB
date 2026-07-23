@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { LogIn } from "./login/login";
 import { SignIn } from "./signin/signup";
+import { Todo } from "./TODO/todo";
 import axios from "axios";
 import "./App.css";
 
@@ -21,6 +22,12 @@ function App() {
     if (savedToken && path === "/signup") {
       window.history.replaceState(null, "", "/login");
       setCurrentPath("/login");
+      return;
+    }
+
+    if (savedToken && path === "/login") {
+      window.history.replaceState(null, "", "/todo");
+      setCurrentPath("/todo");
       return;
     }
 
@@ -45,6 +52,9 @@ function App() {
   }, []);
 
   const renderPage = () => {
+    if (currentPath === "/todo") {
+      return <Todo />;
+    }
     if (currentPath === "/login") {
       return <LogIn />;
     }
