@@ -8,6 +8,10 @@ app.use(express.json());
 connectDB();
 console.log("Database connected");
 
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
 // add all route here 
 app.use('/todo', todo);
 
