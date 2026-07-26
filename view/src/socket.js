@@ -1,4 +1,6 @@
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "ws://localhost:8080";
+import { io } from "./socket.io-client";
+
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:8080";
 
 let socket = null;
 let pendingRequests = new Map();
@@ -13,35 +15,33 @@ const ensureSocket = () => {
     return socket;
   }
 
-  socket = new WebSocket(SOCKET_URL);
+  socket = io(SOCKET_URL, {
+    transports: ["websocket"],
+    reconnection: true,
+  });
 
-  socket.addEventListener("open", () => {
+  socket.on("connect", () => {
     notifyListeners({ type: "connected" });
   });
 
-  socket.addEventListener("close", () => {
+  socket.on("disconnect", () => {
     notifyListeners({ type: "disconnected" });
   });
 
-  socket.addEventListener("error", () => {
+  socket.on("connect_error", () => {
     notifyListeners({ type: "error" });
   });
 
-  socket.addEventListener("message", (event) => {
-    try {
-      const message = JSON.parse(event.data);
-      if (message?.messageId && pendingRequests.has(message.messageId)) {
-        const pending = pendingRequests.get(message.messageId);
-        pendingRequests.delete(message.messageId);
+  socket.on("response", (message) => {
+    if (message?.messageId && pendingRequests.has(message.messageId)) {
+      const pending = pendingRequests.get(message.messageId);
+      pendingRequests.delete(message.messageId);
 
-        if (message.ok) {
-          pending.resolve(message);
-        } else {
-          pending.reject(new Error(message.error || "Request failed"));
-        }
+      if (message.ok) {
+        pending.resolve(message);
+      } else {
+        pending.reject(new Error(message.error || "Request failed"));
       }
-    } catch (error) {
-      console.error("Failed to parse socket message", error);
     }
   });
 
@@ -61,6 +61,6 @@ export const sendSocketRequest = (type, payload = {}) => {
     const messageId = `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
     pendingRequests.set(messageId, { resolve, reject });
-    socketInstance.send(JSON.stringify({ type, payload, messageId }));
+    socketInstance.emit("request", { type, payload, messageId });
   });
 };
