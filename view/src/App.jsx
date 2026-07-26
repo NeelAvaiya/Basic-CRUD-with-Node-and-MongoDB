@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { LogIn } from "./login/login";
 import { SignIn } from "./signin/signup";
 import { Todo } from "./TODO/todo";
-import axios from "axios";
+import { addSocketListener, connectSocket } from "./socket";
 import "./App.css";
 
 function App() {
@@ -10,6 +10,13 @@ function App() {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
 
   useEffect(() => {
+    const syncRoute = () => {
+      setCurrentPath(window.location.pathname);
+    };
+
+    window.addEventListener("locationchange", syncRoute);
+    window.addEventListener("popstate", syncRoute);
+
     const savedToken = localStorage.getItem("todoAuthToken");
     const path = window.location.pathname;
 
@@ -31,24 +38,25 @@ function App() {
       return;
     }
 
-    if (savedToken) {
-      axios.defaults.headers.common["Authorization"] = `Bearer ${savedToken}`;
+    const socket = connectSocket();
+    const cleanup = addSocketListener((event) => {
+      if (event.type === "connected") {
+        setStatus("Connected to backend");
+      }
+      if (event.type === "disconnected") {
+        setStatus("Backend connection failed");
+      }
+    });
+
+    if (socket.readyState === WebSocket.OPEN) {
+      setStatus("Connected to backend");
     }
 
-    axios
-      .get("/health")
-      .then((response) => {
-        setStatus("Connected to backend");
-        console.log("Backend response:", response.data);
-      })
-      .catch((error) => {
-        console.error("Backend connection error:", error);
-        if (error.response) {
-          setStatus(`Backend reachable: ${error.response.status} ${error.response.statusText}`);
-        } else {
-          setStatus("Backend connection failed");
-        }
-      });
+    return () => {
+      cleanup();
+      window.removeEventListener("locationchange", syncRoute);
+      window.removeEventListener("popstate", syncRoute);
+    };
   }, []);
 
   const renderPage = () => {
