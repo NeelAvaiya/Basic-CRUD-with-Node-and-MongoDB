@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { sendSocketRequest } from "../socket";
 import "./signup.css";
 
 export const SignIn = () => {
@@ -12,7 +12,7 @@ export const SignIn = () => {
   useEffect(() => {
     const savedToken = localStorage.getItem("todoAuthToken");
     if (savedToken) {
-      axios.defaults.headers.common["Authorization"] = `Bearer ${savedToken}`;
+      // token is kept in localStorage for the session
     }
   }, []);
 
@@ -22,22 +22,16 @@ export const SignIn = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post("/api/todo/signup", { name, email, password });
-      const token = response.data?.token;
+      const response = await sendSocketRequest("signup", { name, email, password });
+      const token = response?.payload?.token;
       if (token) {
         localStorage.setItem("todoAuthToken", token);
-        axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
       }
       setStatus("Signup successful! Redirecting to login...");
-      console.log("Signup response:", response.data);
       window.history.replaceState(null, "", "/login");
-      window.location.pathname = "/login";
+      window.dispatchEvent(new Event("locationchange"));
     } catch (error) {
-      if (error.response) {
-        setStatus(error.response.data?.error || "Signup failed");
-      } else {
-        setStatus("Unable to reach backend");
-      }
+      setStatus(error.message || "Unable to reach backend");
     } finally {
       setLoading(false);
     }

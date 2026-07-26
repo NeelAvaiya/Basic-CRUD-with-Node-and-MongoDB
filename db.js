@@ -3,11 +3,10 @@ import mongoose from "mongoose";
 
 const connectDB = async () => {
     try {
-        const conn = await mongoose.connect("mongodb://localhost:27017/crud-in-node");
+        await mongoose.connect("mongodb://localhost:27017/crud-in-node");
         console.log("MongoDB connected");
     } catch (error) {
-        console.error("Error connecting to MongoDB:", error);
-        process.exit(1);
+        console.warn("MongoDB not available; continuing without database persistence.", error.message);
     }
 };
 

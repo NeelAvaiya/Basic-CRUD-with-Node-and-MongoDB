@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import { sendSocketRequest } from "../socket";
 import "./login.css";
 
 export const LogIn = () => {
@@ -14,21 +14,16 @@ export const LogIn = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post("/api/todo/login", { email, password });
-      const token = response.data?.token;
+      const response = await sendSocketRequest("login", { email, password });
+      const token = response?.payload?.token;
       if (token) {
         localStorage.setItem("todoAuthToken", token);
-        axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
       }
       setStatus("Login successful! Redirecting to Todo page...");
-      console.log("Login response:", response.data);
-      window.location.pathname = "/todo";
+      window.history.replaceState(null, "", "/todo");
+      window.dispatchEvent(new Event("locationchange"));
     } catch (error) {
-      if (error.response) {
-        setStatus(error.response.data?.error || "Login failed");
-      } else {
-        setStatus("Unable to reach backend");
-      }
+      setStatus(error.message || "Unable to reach backend");
     } finally {
       setLoading(false);
     }

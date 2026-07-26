@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./todo.css";
-import axios from "axios";
+import { sendSocketRequest } from "../socket";
 
 const isValidObjectId = (id) => typeof id === "string" && /^[0-9a-fA-F]{24}$/.test(id);
 
@@ -10,17 +10,39 @@ export const Todo = () => {
   const [editingId, setEditingId] = useState(null);
   const [editingText, setEditingText] = useState("");
 
+  useEffect(() => {
+    const loadTodos = async () => {
+      try {
+        const response = await sendSocketRequest("getAllTodos", { token: localStorage.getItem("todoAuthToken") });
+        const todos = response?.payload?.todos ?? [];
+        setItems(
+          todos.map((todo) => ({
+            id: todo._id,
+            title: todo.title,
+            Desc: todo.Desc,
+            completed: todo.done,
+          }))
+        );
+      } catch (error) {
+        console.error("Load todos failed:", error);
+      }
+    };
+
+    loadTodos();
+  }, []);
+
   const handleAdd = async (e) => {
     e.preventDefault();
 
     try {
-      const res = await axios.post('/api/todo/create', {
+      const res = await sendSocketRequest("createTodo", {
         title: newTodo,
         Desc: newTodo,
         done: false,
+        token: localStorage.getItem("todoAuthToken"),
       });
 
-      const created = res.data?.todo ?? res.data;
+      const created = res?.payload?.todo ?? res?.payload;
       setItems((prevItems) => [
         ...prevItems,
         {
@@ -56,8 +78,12 @@ export const Todo = () => {
     }
 
     try {
-      const res = await axios.patch(`/api/todo/update/${id}`, updatedData);
-      const updated = res.data?.todo ?? res.data;
+      const res = await sendSocketRequest("updateTodo", {
+        id,
+        ...updatedData,
+        token: localStorage.getItem("todoAuthToken"),
+      });
+      const updated = res?.payload?.todo ?? res?.payload;
       setItems(
         items.map((current) =>
           current.id === id
@@ -82,7 +108,7 @@ export const Todo = () => {
     }
 
     try {
-      await axios.delete(`/api/todo/delete/${id}`);
+      await sendSocketRequest("deleteTodo", { id, token: localStorage.getItem("todoAuthToken") });
       setItems(items.filter((item) => item.id !== id));
     } catch (error) {
       console.error("Delete todo failed:", error);
@@ -113,8 +139,12 @@ export const Todo = () => {
     }
 
     try {
-      const res = await axios.patch(`/api/todo/update/${id}`, updatedData);
-      const updated = res.data?.todo ?? res.data;
+      const res = await sendSocketRequest("updateTodo", {
+        id,
+        ...updatedData,
+        token: localStorage.getItem("todoAuthToken"),
+      });
+      const updated = res?.payload?.todo ?? res?.payload;
       setItems(
         items.map((current) =>
           current.id === id
